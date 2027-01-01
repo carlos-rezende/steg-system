@@ -6,7 +6,11 @@ from Crypto.Protocol.KDF import PBKDF2
 from Crypto.Util.Padding import pad, unpad
 from Crypto.Random import get_random_bytes
 
-KEY = b'minhachavesecreta'
+# Chave padrão de 32 bytes (AES-256) usada apenas quando nenhuma passphrase é
+# fornecida. Derivada de um rótulo fixo via SHA-256 para garantir o tamanho
+# correto de chave (a versão anterior usava 17 bytes, tamanho inválido para AES).
+# Sem passphrase NÃO há segurança real; use sempre uma passphrase para dados sensíveis.
+KEY = SHA256.new(b'steg-system-default-key').digest()
 SALT_SIZE = 16
 PBKDF2_ROUNDS = 200_000
 

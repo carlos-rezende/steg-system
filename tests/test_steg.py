@@ -5,10 +5,23 @@ from pathlib import Path
 
 from PIL import Image
 
+from steg_system.crypto import decrypt, encrypt
 from steg_system.decoder import decode_image
 from steg_system.detect import detect_steganography
 from steg_system.encoder import encode_image
 from steg_system.utils import HEADER_BITS, capacity_bytes, decode_payload, encode_payload
+
+
+def test_crypto_roundtrip_without_passphrase():
+    """Chave padrão (sem passphrase) deve ter tamanho válido para AES e não quebrar."""
+    data = b"segredo sem senha"
+    assert decrypt(encrypt(data)) == data
+
+
+def test_crypto_roundtrip_with_passphrase():
+    """Com passphrase, encode/decode deve preservar os dados."""
+    data = b"segredo com senha"
+    assert decrypt(encrypt(data, "minha-senha"), "minha-senha") == data
 
 
 def test_encode_decode_roundtrip():
