@@ -2,6 +2,7 @@ import tempfile
 from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from starlette.background import BackgroundTask
 from base64 import b64encode
 
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response, StreamingResponse
@@ -473,7 +474,7 @@ async def web_encode(
     cover: UploadFile = File(...),
     message: str = Form(""),
     payload: UploadFile | None = File(None),
-    password: str | None = None,
+    password: str | None = Form(None),
     channels: int = Form(1),
     bits: int = Form(1),
     compress: str | None = Form(None),
@@ -505,11 +506,19 @@ async def web_encode(
         )
         out_path = Path(actual_path)
         download_name = _sanitize_filename(filename or "", out_path.suffix)
+
+        def _cleanup_output() -> None:
+            try:
+                out_path.unlink()
+            except OSError:
+                pass
+
         return StreamingResponse(
             open(actual_path, 'rb'),
             media_type='application/octet-stream',
             headers={
                 'Content-Disposition': f'attachment; filename="{download_name}"'},
+            background=BackgroundTask(_cleanup_output),
         )
     finally:
         try:
@@ -528,7 +537,7 @@ def _decode_payload(cover_path: Path, password: str | None, legacy_mode: bool = 
 @app.post("/decode")
 async def web_decode(
     cover: UploadFile = File(...),
-    password: str | None = None,
+    password: str | None = Form(None),
     legacy: str | None = Form(None),
 ):
     cover_path = await _save_upload(cover)
